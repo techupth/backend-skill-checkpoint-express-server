@@ -1,17 +1,27 @@
 {
-  "name": "express-server-template",
+  "name": "quora-like-qa-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "A Quora-like Q&A platform API built with Express.js and PostgreSQL",
+  "type": "module",
   "main": "app.mjs",
   "scripts": {
     "start": "nodemon app.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": ["api", "express", "postgresql", "qa", "questions", "answers"],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.19.2",
-    "nodemon": "^3.1.4"
-  }
+    "express": "^4.21.2",
+    "nodemon": "^3.1.10",
+    "pg": "^8.11.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/balaboom1234/backend-skill-checkpoint-express-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/balaboom1234/backend-skill-checkpoint-express-server/issues"
+  },
+  "homepage": "https://github.com/balaboom1234/backend-skill-checkpoint-express-server#readme"
 }
