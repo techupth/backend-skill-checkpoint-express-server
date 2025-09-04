@@ -2,16 +2,33 @@
   "name": "express-server-template",
   "version": "1.0.0",
   "description": "",
-  "main": "app.mjs",
+  "main": "src/app.js",
+  "type": "module",
   "scripts": {
-    "start": "nodemon app.mjs",
+    "dev": "nodemon src/app.js",
+    "start": "node src/app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.19.2",
-    "nodemon": "^3.1.4"
-  }
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^4.21.2",
+    "pg": "^8.16.3",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/83mhpll/backend-skill-checkpoint-express-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/83mhpll/backend-skill-checkpoint-express-server/issues"
+  },
+  "homepage": "https://github.com/83mhpll/backend-skill-checkpoint-express-server#readme"
 }
