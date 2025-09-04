@@ -1,6 +1,7 @@
 import express from "express";
 import questionsRouter from "./routes/questions.js";
 import answersRouter from "./routes/answers.js";
+import connectionPool from "./db.mjs";
 
 const app = express();
 const port = 3002;
@@ -35,6 +36,21 @@ app.get("/", (req, res) => {
 
 app.get("/test", (req, res) => {
   return res.json("Server API is working 🚀");
+});
+
+app.get("/test-db", async (req, res) => {
+  try {
+    const result = await connectionPool.query("SELECT * FROM questions ORDER BY created_at DESC LIMIT $1 OFFSET $2", [10, 0]);
+    res.json({ 
+      message: "Database test successful", 
+      data: result.rows 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      message: "Database test failed", 
+      error: error.message 
+    });
+  }
 });
 
 app.use("/api/questions", questionsRouter);

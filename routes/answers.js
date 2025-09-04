@@ -72,7 +72,7 @@ const checkQuestionExists = handleAsync(async (req, res, next) => {
   next();
 });
 
-router.post("/:questionId/answers", checkQuestionExists, validateAnswerData, handleAsync(async (req, res) => {
+router.post("/questions/:questionId/answers", checkQuestionExists, validateAnswerData, handleAsync(async (req, res) => {
   const { questionId } = req.params;
   const { content } = req.body;
 
@@ -87,7 +87,7 @@ router.post("/:questionId/answers", checkQuestionExists, validateAnswerData, han
   });
 }));
 
-router.get("/:questionId/answers", checkQuestionExists, handleAsync(async (req, res) => {
+router.get("/questions/:questionId/answers", checkQuestionExists, handleAsync(async (req, res) => {
   const { questionId } = req.params;
   const { page = 1, limit = 10, sort = 'created_at', order = 'DESC' } = req.query;
   
@@ -125,7 +125,7 @@ router.get("/:questionId/answers", checkQuestionExists, handleAsync(async (req, 
   });
 }));
 
-router.delete("/:questionId/answers", checkQuestionExists, handleAsync(async (req, res) => {
+router.delete("/questions/:questionId/answers", checkQuestionExists, handleAsync(async (req, res) => {
   const { questionId } = req.params;
 
   const result = await connectionPool.query(
