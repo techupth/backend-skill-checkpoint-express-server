@@ -6,160 +6,202 @@ const port = 4000;
 
 app.use(express.json());
 
-
-app.post("/questions", async(req,res)=> {
+// 1. Create a question
+app.post("/questions", async (req, res) => {
   try {
-    const {title, description, category} = req.body
-    if(!title || !description || !category) {
-      return res.status(400).json({"message": "Invalid request data."})
+    const { title, description, category } = req.body;
+    if (!title || !description || !category) {
+      return res.status(400).json({ message: "Invalid request data." });
     }
-    const result = await connectionPool.query(`insert into questions(title,description,category) values ($1,$2,$3)`,[title,description,category])
-    return res.status(201).json({ "message": "Question created successfully."})
+    await connectionPool.query(
+      `INSERT INTO questions (title, description, category) VALUES ($1, $2, $3)`,
+      [title, description, category]
+    );
+    return res.status(201).json({ message: "Question created successfully." });
   } catch {
-    return res.status(500).json({"message": "Unable to create question."})
+    return res.status(500).json({ message: "Unable to create question." });
   }
-})
+});
 
-
-/* app.get("/questions", async(req,res)=>{
+// 2. Get all questions
+app.get("/questions", async (req, res) => {
   try {
-    const result = await connectionPool.query(`select * from questions`)
-    return res.status(200).json({data: result.rows})
+    const result = await connectionPool.query(`SELECT * FROM questions`);
+    return res.status(200).json({ data: result.rows });
   } catch {
-    return res.status(500).json({"message": "Unable to fetch questions."})
+    return res.status(500).json({ message: "Unable to fetch questions." });
   }
-}) */
+});
 
-app.get("/questions/:questionId", async(req,res)=> {
-  try{
-    const id = req.params.questionId
-    const result = await connectionPool.query(`select * from questions where id = $1`,[id])
-    if(result.rows.length===0) {
-      return res.status(404).json({"message": "Question not found."})
-    }
-    return res.status(200).json({data: result.rows})
-  } catch {
-    return res.status(500).json({"message": "Unable to fetch questions."})
-  }
-})
-
-
-app.put("/questions/:questionId", async(req,res)=> {
+// 3. Search questions
+app.get("/questions/search", async (req, res) => {
   try {
-    const id = req.params.questionId
-    const {title, description, category} = req.body
-    if(!title || !description || !category) {
-      return res.status(400).json({"message": "Invalid request data."})
-    }
-    const result = await connectionPool.query(`update questions set title = $1, description = $2, category = $3 where id = $4 returning *`,[title,description,category,id])
+    const { title, category } = req.query;
 
-    if(result.rowCount === 0) {
-      return res.status(404).json({"message": "Question not found."})
+    if (!title || !category) {
+      return res.status(400).json({ message: "Invalid search parameters." });
     }
-    return res.status(200).json({  "message": "Question updated successfully."})
+
+    const result = await connectionPool.query(
+      `SELECT * FROM questions WHERE title ILIKE $1 AND category ILIKE $2`,
+      [`%${title}%`, `%${category}%`]
+    );
+
+    return res.status(200).json({ data: result.rows });
   } catch {
-    return res.status(500).json({"message": "Unable to update question."})
+    return res.status(500).json({ message: "Unable to fetch a question." });
   }
-})
+});
 
-app.delete("/questions/:questionId", async(req,res)=> {
+// 4. Get a question by ID
+app.get("/questions/:questionId", async (req, res) => {
   try {
-    const id = req.params.questionId
-    const result = await connectionPool.query(`delete from questions where id = $1`,[id])
-    if(result.rowCount===0) {
-      return res.status(404).json({"message": "Question not found."})
+    const id = req.params.questionId;
+    const result = await connectionPool.query(
+      `SELECT * FROM questions WHERE id = $1`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Question not found." });
     }
-    return res.status(200).json({  "message": "Question post has been deleted successfully."})
 
+    // แก้ไขส่งเป็น Object ตัวเดียว
+    return res.status(200).json({ data: result.rows[0] });
   } catch {
-    return res.status(500).json({"message": "Unable to delete question."})
+    return res.status(500).json({ message: "Unable to fetch questions." });
   }
-})
+});
 
-/* app.get("/questions", async(req,res)=>{
+// 5. Update a question
+app.put("/questions/:questionId", async (req, res) => {
   try {
-    console.log("query:", req.query)   // <-- เพิ่มบรรทัดนี้ดูก่อน
-    const {title, category} = req.query
-    if(!title || !category){
-      return res.status(400).json({"message": "Invalid search parameters."})
-    }
-    const result = await connectionPool.query(`select * from questions where title ilike $1 and category ilike $2`,[`%${title}%`, `%${category}%`])
+    const id = req.params.questionId;
+    const { title, description, category } = req.body;
 
-    return res.status(200).json({data: result.rows})
+    if (!title || !description || !category) {
+      return res.status(400).json({ message: "Invalid request data." });
+    }
+
+    const result = await connectionPool.query(
+      `UPDATE questions SET title = $1, description = $2, category = $3 WHERE id = $4 RETURNING *`,
+      [title, description, category, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: "Question not found." });
+    }
+
+    return res.status(200).json({ message: "Question updated successfully." });
   } catch {
-    return res.status(500).json({"message": "Unable to fetch questions."})
+    return res.status(500).json({ message: "Unable to update question." });
   }
-}) */
+});
 
-  app.get("/questions", async(req,res)=>{
-    try {
-      const {title, category} = req.query
-  
-      if(!title && !category){
-        const result = await connectionPool.query(`select * from questions`)
-        return res.status(200).json({data: result.rows})
-      }
-  
-      if(!title || !category){
-        return res.status(400).json({"message": "Invalid search parameters."})
-      }
-  
-      const result = await connectionPool.query(
-        `select * from questions where title ilike $1 and category ilike $2`,
-        [`%${title}%`, `%${category}%`]
-      )
-      return res.status(200).json({data: result.rows})
-  
-    } catch {
-      return res.status(500).json({"message": "Unable to fetch questions."})
-    }
-  })
-
-app.post("/questions/:questionId/answers", async(req,res)=> {
-  try{
-    const id = req.params.questionId
-    const content = req.body.content
-    if(!content) {
-      return res.status(400).json({"message": "Invalid request data."})
-    }
-    const result = await connectionPool.query(`insert into answers(question_id, content) values($1,$2) RETURNING *`,[id, content])
-    if(result.rows.length===0) {
-      return res.status(404).json({"message": "Question not found."})
-    }
-    return res.status(201).json({"message": "Answer created successfully."})
-  } catch {
-    return res.status(500).json({"message": "Unable to create answers."})
-  }
-})
-
-app.get("/questions/:questionId/answers", async(req,res)=>{
+// 6. Delete a question
+app.delete("/questions/:questionId", async (req, res) => {
   try {
-    const id = req.params.questionId
-    const result = await connectionPool.query(`select * from answers where question_id = $1`,[id])
-    if(result.rows.length===0) {
-      return res.status(404).json({"message": "Question not found."})
-    }
-    return res.status(200).json({data: result.rows})
-  } catch {
-    return res.status(500).json({"message": "Unable to fetch answers."})
-  }
-})
+    const id = req.params.questionId;
+    const result = await connectionPool.query(
+      `DELETE FROM questions WHERE id = $1`,
+      [id]
+    );
 
-app.delete("/questions/:questionId/answers", async(req,res)=> {
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: "Question not found." });
+    }
+
+    return res
+      .status(200)
+      .json({ message: "Question post has been deleted successfully." });
+  } catch {
+    return res.status(500).json({ message: "Unable to delete question." });
+  }
+});
+
+// 7. Create an answer
+app.post("/questions/:questionId/answers", async (req, res) => {
   try {
-    const id = req.params.questionId
-    const question = await connectionPool.query(`select * from questions where id = $1`,[id])
-    if(question.rows.length===0) {
-      return res.status(404).json({"message": "Question not found."})
+    const id = req.params.questionId;
+    const content = req.body.content;
+
+    if (!content) {
+      return res.status(400).json({ message: "Invalid request data." });
     }
-    const result = await connectionPool.query(`delete from answers where question_id = $1`,[id])
 
-    return res.status(200).json({"message": "All answers for the question have been deleted successfully."})
+    const checkQuestion = await connectionPool.query(
+      `SELECT id FROM questions WHERE id = $1`,
+      [id]
+    );
+
+    if (checkQuestion.rows.length === 0) {
+      return res.status(404).json({ message: "Question not found." });
+    }
+
+    await connectionPool.query(
+      `INSERT INTO answers (question_id, content) VALUES ($1, $2)`,
+      [id, content]
+    );
+
+    return res.status(201).json({ message: "Answer created successfully." });
   } catch {
-    return res.status(500).json({"message": "Unable to delete answers."})
+    return res.status(500).json({ message: "Unable to create answers." });
   }
-})
+});
 
+// 8. Get answers for a question
+app.get("/questions/:questionId/answers", async (req, res) => {
+  try {
+    const id = req.params.questionId;
+
+    const checkQuestion = await connectionPool.query(
+      `SELECT id FROM questions WHERE id = $1`,
+      [id]
+    );
+
+    if (checkQuestion.rows.length === 0) {
+      return res.status(404).json({ message: "Question not found." });
+    }
+
+    const result = await connectionPool.query(
+      `SELECT * FROM answers WHERE question_id = $1`,
+      [id]
+    );
+
+    return res.status(200).json({ data: result.rows });
+  } catch {
+    return res.status(500).json({ message: "Unable to fetch answers." });
+  }
+});
+
+// 9. Delete answers for a question
+app.delete("/questions/:questionId/answers", async (req, res) => {
+  try {
+    const id = req.params.questionId;
+
+    const checkQuestion = await connectionPool.query(
+      `SELECT id FROM questions WHERE id = $1`,
+      [id]
+    );
+
+    if (checkQuestion.rows.length === 0) {
+      return res.status(404).json({ message: "Question not found." });
+    }
+
+    await connectionPool.query(
+      `DELETE FROM answers WHERE question_id = $1`,
+      [id]
+    );
+
+    return res.status(200).json({
+      message: "All answers for the question have been deleted successfully.",
+    });
+  } catch {
+    return res.status(500).json({ message: "Unable to delete answers." });
+  }
+});
+
+// 10. Vote on a question
 app.post("/questions/:questionId/vote", async (req, res) => {
   try {
     const id = req.params.questionId;
@@ -183,13 +225,15 @@ app.post("/questions/:questionId/vote", async (req, res) => {
       [id, vote]
     );
 
-    return res.status(200).json({ message: "Vote recorded successfully." });
-
-  } catch (error) {
+    return res.status(200).json({
+      message: "Vote on the question has been recorded successfully.",
+    });
+  } catch {
     return res.status(500).json({ message: "Unable to vote question." });
   }
 });
 
+// 11. Vote on an answer
 app.post("/answers/:answerId/vote", async (req, res) => {
   try {
     const id = req.params.answerId;
@@ -213,24 +257,14 @@ app.post("/answers/:answerId/vote", async (req, res) => {
       [id, vote]
     );
 
-    return res.status(200).json({ message: "Vote recorded successfully." });
-
-  } catch (error) {
-    console.error(error);
+    return res.status(200).json({
+      message: "Vote on the answer has been recorded successfully.",
+    });
+  } catch {
     return res.status(500).json({ message: "Unable to vote answer." });
   }
 });
 
-
-app.get("/test", (req, res) => {
-  return res.json("Server API is working 🚀");
-});
-
-app.get("/answers",async(req,res)=>{
-  const result = await connectionPool.query(`select * from answers`)
-  return res.json({message: result.rows})
-})
-
 app.listen(port, () => {
-  console.log(`Server is running at ${port}`);
+  console.log(`Server is running at port ${port}`);
 });
