@@ -160,21 +160,67 @@ app.delete("/questions/:questionId/answers", async(req,res)=> {
   }
 })
 
-app.post("/questions/:questionId/vote", async(req,res)=>{
+app.post("/questions/:questionId/vote", async (req, res) => {
   try {
-    const id = req.params.questionId
-    const {vote} = req.body
-    if(vote!==1 && vote!==-1) {
-      return res.status(400).json({"message": "Invalid vote value."})
+    const id = req.params.questionId;
+    const { vote } = req.body;
+
+    if (vote !== 1 && vote !== -1) {
+      return res.status(400).json({ message: "Invalid vote value." });
     }
-    const result = await connectionPool.query(`insert into question_votes(question_id,vote) values($1,$2)`,[id,vote])
-    if(result.rowCount===0) {
-      return res.status(404).json({"message": "Question not found."})
+
+    const checkQuestion = await connectionPool.query(
+      `SELECT id FROM questions WHERE id = $1`,
+      [id]
+    );
+
+    if (checkQuestion.rowCount === 0) {
+      return res.status(404).json({ message: "Question not found." });
     }
-  } catch {
-    return res.status(500).json({"message": "Unable to vote question."})
+
+    await connectionPool.query(
+      `INSERT INTO question_votes (question_id, vote) VALUES ($1, $2)`,
+      [id, vote]
+    );
+
+    return res.status(200).json({ message: "Vote recorded successfully." });
+
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to vote question." });
   }
-})
+});
+
+app.post("/answers/:answerId/vote", async (req, res) => {
+  try {
+    const id = req.params.answerId;
+    const { vote } = req.body;
+
+    if (vote !== 1 && vote !== -1) {
+      return res.status(400).json({ message: "Invalid vote value." });
+    }
+
+    const checkAnswer = await connectionPool.query(
+      `SELECT id FROM answers WHERE id = $1`,
+      [id]
+    );
+
+    if (checkAnswer.rowCount === 0) {
+      return res.status(404).json({ message: "Answer not found." });
+    }
+
+    await connectionPool.query(
+      `INSERT INTO answer_votes (answer_id, vote) VALUES ($1, $2)`,
+      [id, vote]
+    );
+
+    return res.status(200).json({ message: "Vote recorded successfully." });
+
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Unable to vote answer." });
+  }
+});
+
 
 app.get("/test", (req, res) => {
   return res.json("Server API is working 🚀");
